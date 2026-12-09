@@ -1,0 +1,411 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Mücevher 3D Vitrini</title>
+<meta name="claude:search" content="Realistic 3D jewelry showroom with four gold pieces: a winged evil-eye dagger pendant on a fine chain, a multi-gem choker, a Cuban chain drop earring and a Cuban chain necklace. Rotate and zoom each piece, tap it to make it swing gently, switch between yellow, rose and white gold and change the studio lighting. Diamonds refract light with colour fire, like a luxury brand's product viewer.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion, hushed luxury product showcase
+   IDEA the jeweller's photo studio from the video: grey sweep backdrop, softboxes, the piece hanging and turning in the light
+   PICTURE the live WebGL piece itself, physically lit, diamonds refracting, swinging gently when touched
+   COLOUR warm studio grey ground (deep at night, pale by day), off-white ink, the metal's own gold as the accent
+   TYPE Bodoni Moda display (from the collection's Didone lettering) + Jost text
+   LAYOUT laptop: stage fills the left, product list floats top-left, toolbar bottom-centre, spec panel right; phone: stage 70svh with chips and toolbar, panel below */
+:root{color-scheme:light dark;--bg:light-dark(#e9e5e0,#151312);--stage:light-dark(#fbfaf8,#46413c);--edge:light-dark(#c4beb6,#100f0e);--ink:light-dark(#1d1a17,#f3eee7);--mute:light-dark(#5d564e,#b2a99d);--line:light-dark(rgba(29,26,23,.14),rgba(243,238,231,.13));--gold:light-dark(#8d6620,#e2c07f);--panel:light-dark(rgba(251,249,246,.8),rgba(26,24,22,.72));--chip:light-dark(rgba(29,26,23,.06),rgba(243,238,231,.07))}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Jost,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 384px;height:100%}
+.viewer{position:relative;overflow:hidden;background:radial-gradient(ellipse 58% 62% at 54% 42%,var(--stage),var(--edge))}
+.viewer::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+.viewer canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+.viewer canvas:active{cursor:grabbing}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px;padding:24px;text-align:center}
+.head{position:absolute;top:0;left:0;padding:calc(env(safe-area-inset-top,0px) + 26px) 16px 0 max(32px,env(safe-area-inset-left,0px));pointer-events:none;z-index:1}
+.head h1{font:500 40px/1.05 'Bodoni Moda',Didot,'Times New Roman',serif;letter-spacing:-.02em;margin:0}
+.head p{margin:8px 0 0;color:var(--mute);font-size:15px}
+.nav{position:absolute;z-index:1;left:max(24px,env(safe-area-inset-left,0px));top:142px;display:flex;flex-direction:column;gap:4px;width:224px}
+.nav button{display:block;text-align:left;padding:10px 14px;border-radius:12px;border:1px solid transparent;background:transparent;cursor:pointer;transition:background .2s,border-color .2s}
+.nav button:hover{background:var(--chip)}
+.nav button[aria-current=true]{background:var(--panel);border-color:var(--line);backdrop-filter:blur(12px)}
+.nav b{display:block;font-weight:500;font-size:16px;line-height:1.25}
+.nav span{font-size:13px;color:var(--mute)}
+.nav button[aria-current=true] span{color:var(--gold)}
+.tools{position:absolute;z-index:1;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);transform:translateX(-50%);display:flex;gap:2px;padding:5px;border-radius:999px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(14px);max-width:calc(100% - 24px)}
+.tools button{display:flex;align-items:center;justify-content:center;gap:7px;height:44px;min-width:44px;padding:0 14px;border-radius:999px;border:0;background:transparent;font-weight:500;font-size:14px;cursor:pointer;white-space:nowrap}
+.tools button:hover{background:var(--chip)}
+.tools button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tools svg{width:19px;height:19px;flex:none}
+.tools .sep{width:1px;margin:8px 3px;background:var(--line)}
+.tap{position:absolute;z-index:1;left:50%;top:calc(env(safe-area-inset-top,0px) + 30px);transform:translateX(-50%);font-size:14px;color:var(--mute);background:var(--panel);border:1px solid var(--line);padding:6px 14px;border-radius:999px;backdrop-filter:blur(12px);pointer-events:none;transition:opacity .6s;white-space:nowrap}
+.panel{overflow-y:auto;border-left:1px solid var(--line);background:var(--bg);padding:calc(env(safe-area-inset-top,0px) + 30px) max(28px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 28px) 28px;display:flex;flex-direction:column;gap:26px}
+.panel h2{font:500 32px/1.08 'Bodoni Moda',Didot,'Times New Roman',serif;letter-spacing:-.02em;margin:0 0 10px}
+.desc{margin:0;color:var(--mute)}
+.specs{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 18px;margin:18px 0 0;padding:16px 0;border-block:1px solid var(--line)}
+.specs dt{color:var(--mute);font-size:14px;white-space:nowrap}
+.specs dd{margin:0;font-size:15px}
+.panel h3{margin:0 0 10px;font-size:14px;font-weight:600;color:var(--mute)}
+.sw{display:flex;gap:10px;flex-wrap:wrap}
+.sw button{display:flex;align-items:center;gap:9px;height:44px;padding:0 14px 0 7px;border-radius:999px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:14px;font-weight:500}
+.sw i{width:30px;height:30px;border-radius:50%;display:block;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.sw button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px;border-radius:14px;background:var(--chip);gap:4px}
+.seg button{height:40px;border:0;border-radius:10px;background:transparent;cursor:pointer;font-size:14px;font-weight:500;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--bg);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.hint,.note{margin:0;font-size:14px;color:var(--mute)}
+.note{padding-top:16px;border-top:1px solid var(--line);font-size:13px}
+kbd{font:500 12px Jost,sans-serif;padding:1px 6px;border-radius:5px;border:1px solid var(--line)}
+@media(max-width:1260px){.tools .t{display:none}.tools button{padding:0 12px}}
+@media(max-width:1080px){.app{grid-template-columns:minmax(0,1fr) 330px}.nav{width:200px}.head h1{font-size:34px}.tap{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 84px)}}
+@media(max-width:860px){
+html,body{height:auto}
+.app{display:block;height:auto}
+.viewer{height:70svh;min-height:460px}
+.head{padding:calc(env(safe-area-inset-top,0px) + 18px) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
+.head h1{font-size:28px}
+.head p{font-size:14px;margin-top:4px}
+.nav{top:auto;left:0;right:0;width:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 82px);flex-direction:row;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px max(16px,env(safe-area-inset-left,0px));scrollbar-width:none}
+.nav button{flex:0 0 auto;scroll-snap-align:start;background:var(--panel);border-color:var(--line);padding:8px 14px;backdrop-filter:blur(12px)}
+.nav b{font-size:15px}
+.tap{top:calc(env(safe-area-inset-top,0px) + 92px);bottom:auto;font-size:13px}
+.tools{bottom:calc(env(safe-area-inset-bottom,0px) + 18px)}
+.panel{border-left:0;border-top:1px solid var(--line);padding:26px max(5vw,16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 32px) max(5vw,16px,env(safe-area-inset-left,0px))}
+}
+</style>
+
+<div class="app">
+  <section class="viewer" id="viewer" aria-label="3D ürün görüntüleyici">
+    <div class="load" id="load">Modeller hazırlanıyor…</div>
+    <header class="head"><h1>Mücevher 3D Vitrini</h1><p>Videodaki dört parça, her açıdan.</p></header>
+    <div class="tap" id="tap">Parçaya dokunun, hafifçe sallansın</div>
+    <nav class="nav" id="nav" aria-label="Ürünler"></nav>
+    <div class="tools" id="tools">
+      <button id="bRot" aria-pressed="true" title="Otomatik döndür"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/></svg><span class="t">Döndür</span></button>
+      <span class="sep"></span>
+      <button id="bIn" title="Yakınlaştır" aria-label="Yakınlaştır"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button id="bOut" title="Uzaklaştır" aria-label="Uzaklaştır"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+      <button id="bReset" title="Görünümü sıfırla (R)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v4h4"/></svg><span class="t">Sıfırla</span></button>
+      <button id="bFs" title="Tam ekran" aria-label="Tam ekran"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+  </section>
+  <aside class="panel" id="panel">
+    <div id="pinfo"></div>
+    <section><h3>Metal</h3><div class="sw" id="sw">
+      <button data-metal="sari" aria-pressed="true"><i style="background:radial-gradient(circle at 32% 28%,#fff3cf,#e0ad4c 55%,#8a5a12)"></i>Sarı altın</button>
+      <button data-metal="rose" aria-pressed="false"><i style="background:radial-gradient(circle at 32% 28%,#ffe6da,#dc9e80 55%,#8f4e38)"></i>Rose</button>
+      <button data-metal="beyaz" aria-pressed="false"><i style="background:radial-gradient(circle at 32% 28%,#ffffff,#cfd2d6 55%,#7c8188)"></i>Beyaz altın</button>
+    </div></section>
+    <section><h3>Işık</h3><div class="seg" id="seg">
+      <button data-env="studio" aria-pressed="true">Stüdyo</button>
+      <button data-env="vitrin" aria-pressed="false">Vitrin</button>
+      <button data-env="gun" aria-pressed="false">Gün ışığı</button>
+    </div></section>
+    <p class="hint">Sürükleyerek çevirin, tekerlek ya da iki parmakla yakınlaştırın. Parçaya dokunduğunuzda asılı olduğu yerden hafifçe sallanır. <kbd>←</kbd> <kbd>→</kbd> parçalar arasında geçer.</p>
+    <p class="note">Modeller videodaki çekimlerden yeniden çizildi. Taş türleri ve oranlar görüntüye göre tahmindir.</p>
+  </aside>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+function start(){
+const T=THREE,V=(x,y,z)=>new T.Vector3(x,y,z),UP=V(0,1,0),PI=Math.PI;
+let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const host=document.getElementById('viewer'),loadEl=document.getElementById('load'),tapEl=document.getElementById('tap');
+
+/* ---------- renderer ---------- */
+const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;
+host.prepend(renderer.domElement);
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(30,1,.5,3000);
+const ctl=new T.OrbitControls(cam,renderer.domElement);
+ctl.enableDamping=true;ctl.dampingFactor=.07;ctl.rotateSpeed=.7;ctl.zoomSpeed=.9;ctl.autoRotateSpeed=.55;ctl.autoRotate=!reduce;
+const key=new T.DirectionalLight(0xfff1dc,.8);key.position.set(40,70,60);scene.add(key);
+
+/* ---------- materials ---------- */
+const METALS={sari:0xf4c675,rose:0xefb79e,beyaz:0xe2e4e7};
+const MAT={
+ gold:new T.MeshPhysicalMaterial({color:METALS.sari,metalness:1,roughness:.13,envMapIntensity:1.2}),
+ satin:new T.MeshPhysicalMaterial({color:METALS.sari,metalness:1,roughness:.24,envMapIntensity:1.15}),
+ enamel:new T.MeshPhysicalMaterial({color:0x040405,metalness:0,roughness:.35,clearcoat:1,clearcoatRoughness:.02})
+};
+/* refracting stone: two internal bounces off the pavilion, per-channel IOR for fire */
+const SVS=`varying vec3 vW;varying vec3 vUp;varying vec3 vC;
+void main(){mat4 m=modelMatrix;
+#ifdef USE_INSTANCING
+m=modelMatrix*instanceMatrix;
+#endif
+vec4 w=m*vec4(position,1.);vW=w.xyz;vUp=normalize(mat3(m)*vec3(0.,1.,0.));vC=(m*vec4(0.,0.,0.,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
+const SFS=`uniform samplerCube env;uniform vec3 tint;uniform float ior;uniform float disp;uniform float bright;uniform float spec;uniform float amb;uniform float lift;
+varying vec3 vW;varying vec3 vUp;varying vec3 vC;
+float hsh(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
+void main(){
+vec3 N=normalize(cross(dFdx(vW),dFdy(vW)));vec3 I=normalize(vW-cameraPosition);if(dot(N,I)>0.)N=-N;
+vec3 up=normalize(vUp);float ci=clamp(dot(-I,N),0.,1.);float f0=pow((ior-1.)/(ior+1.),2.);float F=f0+(1.-f0)*pow(1.-ci,5.);
+vec3 R=reflect(I,N);vec3 h=N-up*dot(N,up);float hh=hsh(floor(vC*7.))*6.2832;
+vec3 a=normalize(h+normalize(cross(up,vec3(sin(hh),.37,cos(hh))))*.4+1e-4);
+vec3 P1=normalize(-up*.755+a*.656),P2=normalize(-up*.755-a*.656);vec3 col=vec3(0.);
+for(int c=0;c<3;c++){float n=ior+(float(c)-1.)*disp;vec3 Tr=refract(I,N,1./n);if(dot(Tr,Tr)<.01)Tr=R;Tr=reflect(Tr,P1);Tr=reflect(Tr,P2);Tr=normalize(Tr+(N-up)*.6+up*lift);
+vec3 s=textureCube(env,Tr).rgb;if(c==0)col.r=s.r;else if(c==1)col.g=s.g;else col.b=s.b;}
+vec3 o=textureCube(env,R).rgb*F*spec+(col+amb)*tint*(1.-F)*bright;
+gl_FragColor=vec4(o,1.);
+#include <tonemapping_fragment>
+#include <encodings_fragment>
+}`;
+const STONES=[];
+function stoneMat(tint,ior,disp,bright,amb,lift){const m=new T.ShaderMaterial({uniforms:{env:{value:null},tint:{value:new T.Color(tint)},ior:{value:ior},disp:{value:disp},bright:{value:bright},spec:{value:1},amb:{value:amb||.05},lift:{value:lift||.75}},vertexShader:SVS,fragmentShader:SFS,extensions:{derivatives:true}});STONES.push(m);return m}
+MAT.dia=stoneMat(0xffffff,2.42,.07,1.3);
+const gemMat=h=>stoneMat(h,1.77,.025,2.2,.16,.3);
+
+/* ---------- geometry helpers ---------- */
+const G={},geo=(k,f)=>G[k]||(G[k]=f());
+const lathe=(p,s)=>new T.LatheGeometry(p.map(a=>new T.Vector2(a[0],a[1])),s);
+const DIA=[[.001,-.62],[.55,-.32],[1,-.02],[1,.03],[.8,.18],[.56,.3],[.001,.3]];
+const dGeo=()=>geo('d10',()=>lathe(DIA,10));
+const gemGeo=()=>geo('gem',()=>lathe([[.001,-.55],[.6,-.3],[1,-.02],[1,.05],[.84,.28],[.62,.44],[.001,.5]],16));
+const bead=()=>geo('bead',()=>new T.SphereGeometry(1,12,9));
+const ext=(s,depth,bev,cs=40)=>new T.ExtrudeGeometry(s,{depth,bevelEnabled:bev>0,bevelThickness:bev,bevelSize:bev,bevelSegments:4,curveSegments:cs});
+const ellipse=(a,b)=>new T.Shape().absellipse(0,0,a,b,0,PI*2,false);
+const almond=(w,c)=>{const s=new T.Shape();s.moveTo(-w,0);s.quadraticCurveTo(0,c,w,0);s.quadraticCurveTo(0,-c,-w,0);return s};
+function rr(p,x0,y0,x1,y1,r){p.moveTo(x0+r,y0);p.lineTo(x1-r,y0);p.quadraticCurveTo(x1,y0,x1,y0+r);p.lineTo(x1,y1-r);p.quadraticCurveTo(x1,y1,x1-r,y1);p.lineTo(x0+r,y1);p.quadraticCurveTo(x0,y1,x0,y1-r);p.lineTo(x0,y0+r);p.quadraticCurveTo(x0,y0,x0+r,y0);return p}
+function tris(list){const a=[];for(const t of list)for(const v of t)a.push(v.x,v.y,v.z);const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(a,3));g.computeVertexNormals();return g}
+function feather(L,w){return geo('f'+L.toFixed(2)+w,()=>{const s=new T.Shape();s.moveTo(0,-w*.42);s.lineTo(L-w/2,-w/2);s.absarc(L-w/2,0,w/2,-PI/2,PI/2,false);s.lineTo(0,w*.42);s.lineTo(0,-w*.42);return ext(s,.55,.5,10)})}
+function linkGeo(A,B,tb,flat){const pts=[];for(let i=0;i<64;i++){const t=i/64*PI*2;pts.push(V(B*Math.cos(t),A*Math.sin(t),0))}const g=new T.TubeGeometry(new T.CatmullRomCurve3(pts,true),112,tb,12,true);g.scale(1,1,flat);return g}
+function inPoly(x,y,P){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[xi,yi]=P[i],[xj,yj]=P[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c}
+function edgeD(x,y,P){let m=1e9;for(let i=0,j=P.length-1;i<P.length;j=i++){const[ax,ay]=P[j],[bx,by]=P[i],dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy)));m=Math.min(m,Math.hypot(x-ax-t*dx,y-ay-t*dy))}return m}
+
+/* a Part groups meshes; its pavé stones become one instanced draw */
+class Part{
+ constructor(P,parent){this.g=new T.Group();(parent||P.base).add(this.g);this.st=[];P.parts.push(this)}
+ mesh(g,m,f){const o=new T.Mesh(g,m);if(f)f(o);this.g.add(o);return o}
+ stone(p,n,r,beads=true){this.st.push({p:p.clone(),n:n.clone().normalize(),r,beads})}
+ inst(g,m,ms){const im=new T.InstancedMesh(g,m,ms.length);ms.forEach((x,i)=>im.setMatrixAt(i,x));im.instanceMatrix.needsUpdate=true;im.frustumCulled=false;this.g.add(im);return im}
+ finish(){if(!this.st.length)return;const ds=[],bs=[],q=new T.Quaternion(),sp=new T.Quaternion();
+  for(const k of this.st){q.setFromUnitVectors(UP,k.n).multiply(sp.setFromAxisAngle(UP,rnd()*PI));
+   ds.push(new T.Matrix4().compose(k.p.clone().addScaledVector(k.n,k.r*.1),q,V(k.r,k.r,k.r)));
+   if(k.beads){const ax=V(1,0,0).applyQuaternion(q);for(const s of[1,-1])bs.push(new T.Matrix4().compose(k.p.clone().addScaledVector(ax,s*k.r*1.05).addScaledVector(k.n,k.r*.2),new T.Quaternion(),V(k.r*.26,k.r*.26,k.r*.26)))}}
+  this.inst(dGeo(),MAT.dia,ds);if(bs.length)this.inst(bead(),MAT.gold,bs)}
+}
+function pave(part,o,u,v,n,poly,r,margin,filter){const p=2*r*1.08,rh=p*.866;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const[x,y]of poly){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+ const cx=(x0+x1)/2,cy=(y0+y1)/2,J=Math.ceil((y1-y0)/rh/2)+1,I=Math.ceil((x1-x0)/p/2)+1;
+ for(let j=-J;j<=J;j++)for(let i=-I;i<=I;i++){const x=cx+i*p+(j&1?p/2:0),y=cy+j*rh;if(!inPoly(x,y,poly)||edgeD(x,y,poly)<margin)continue;const w=o.clone().addScaledVector(u,x).addScaledVector(v,y);if(filter&&!filter(w))continue;part.stone(w,n,r)}}
+function paveTri(part,A,B,C,r,margin,filter){const n=new T.Vector3().crossVectors(B.clone().sub(A),C.clone().sub(A)).normalize();const u=V(0,-1,0);u.addScaledVector(n,-u.dot(n)).normalize();const v=new T.Vector3().crossVectors(n,u);const P2=[A,B,C].map(P=>{const d=P.clone().sub(A);return[d.dot(u),d.dot(v)]});pave(part,A,u,v,n,P2,r,margin,filter)}
+function ringStones(part,a,b,z,r){const S=[];let acc=0,pv=null;for(let i=0;i<=720;i++){const t=i/720*PI*2,q=[a*Math.cos(t),b*Math.sin(t)];if(pv)acc+=Math.hypot(q[0]-pv[0],q[1]-pv[1]);S.push([acc,q]);pv=q}const N=Math.floor(acc/(2*r*1.12)),st=acc/N;let k=0;for(const[d,q]of S)if(k<N&&d>=k*st){part.stone(V(q[0],q[1],z),V(0,0,1),r,false);k++}}
+const rim=(part,a,b,rad)=>{part.mesh(new T.TubeGeometry(new T.LineCurve3(a,b),1,rad,10,false),MAT.gold);for(const p of[a,b])part.mesh(bead(),MAT.gold,o=>{o.position.copy(p);o.scale.setScalar(rad)})};
+/* fine cable chain along a curve: alternate links turned 90° */
+function chainAlong(part,curve,A,B,tb,flat,twist,stones){const L=curve.getLength(),pitch=2*A-2*tb*1.05,N=Math.floor(L/pitch),lg=geo('lk'+A+B+tb+flat,()=>linkGeo(A,B,tb,flat)),ms=[];let mid=null;
+ for(let i=0;i<=N;i++){const u=i/N,p=curve.getPointAt(u),t=curve.getTangentAt(u),z=V(0,0,1);z.addScaledVector(t,-z.dot(t)).normalize();const x=new T.Vector3().crossVectors(t,z);
+  const m=new T.Matrix4().makeBasis(x,t,z).setPosition(p).multiply(new T.Matrix4().makeRotationY(twist(i)));ms.push(m);if(stones)stones(m,i,N)}
+ part.inst(lg,MAT.gold,ms)}
+
+/* ---------- swing joints (damped pendulum, small-angle rotation vector) ---------- */
+function joint(P,parent,pivot,o){const g=new T.Group();g.position.copy(pivot);parent.add(g);const inner=new T.Group();inner.position.copy(pivot).negate();g.add(inner);
+ const J=Object.assign({g,inner,th:V(0,0,0),w:V(0,0,0),acc:V(0,0,0),k:14,c:1.05,kick:.8,max:.5,couple:.45,parentJ:null,kids:[]},o);g.userData.joint=J;if(J.parentJ)J.parentJ.kids.push(J);P.joints.push(J);return J}
+
+/* ---------- 1. winged eye pendant ---------- */
+function buildPendant(P,parent){
+ const blade=new Part(P,parent);
+ const TL=V(-6.6,-1,.7),TR=V(6.6,-1,.7),TM=V(0,-1,2.3),TIP=V(0,-35,.5),BL=V(-6.6,-1,-1),BR=V(6.6,-1,-1),BT=V(0,-35,-.4);
+ blade.mesh(tris([[TL,TIP,TM],[TM,TIP,TR],[TL,BL,BT],[TL,BT,TIP],[TR,TIP,BT],[TR,BT,BR],[BL,BR,BT],[TL,TM,TR],[TL,TR,BR],[TL,BR,BL]]),MAT.gold);
+ rim(blade,TL,TIP,.34);rim(blade,TR,TIP,.34);rim(blade,TM,TIP,.3);
+ const below=w=>w.y<-7.7;
+ paveTri(blade,TL,TIP,TM,.54,.86,below);paveTri(blade,TM,TIP,TR,.54,.86,below);
+ const frame=new Part(P,parent);
+ frame.mesh(ext(ellipse(10.6,7),1.4,.5,72),MAT.gold,o=>o.position.z=.6);
+ ringStones(frame,9.3,5.85,2.5,.74);
+ frame.mesh(ext(almond(8.2,8.8),.4,.25,48),MAT.gold,o=>o.position.z=2.75);
+ frame.mesh(ext(almond(7.4,7.6),.4,.18,48),MAT.enamel,o=>o.position.z=2.95);
+ frame.mesh(geo('mq',()=>lathe(DIA,20)),MAT.dia,o=>{o.position.z=3.78;o.rotation.x=PI/2;o.scale.set(3.2,1.5,1.45)});
+ for(const s of[1,-1])frame.mesh(bead(),MAT.gold,o=>{o.position.set(s*3.28,0,3.8);o.scale.setScalar(.42)});
+ for(const side of[1,-1]){
+  const w=new Part(P,parent),inner=new T.Group();inner.scale.x=side;w.g.add(inner);
+  const rows=[{o:[9.4,-1.6],z:1,n:7,a0:16,a1:-62,L0:12.5,L1:7,w:3.05},{o:[9,.2],z:1.55,n:5,a0:22,a1:-36,L0:9,L1:5.5,w:2.9},{o:[8.8,2],z:2.1,n:3,a0:33,a1:12,L0:8.2,L1:6.6,w:2.6}];
+  for(const R of rows)for(let i=0;i<R.n;i++){const t=R.n>1?i/(R.n-1):0,a=(R.a0+(R.a1-R.a0)*t)*PI/180,L=R.L0+(R.L1-R.L0)*t;
+   const m=new T.Mesh(feather(L,R.w),MAT.gold);m.position.set(R.o[0],R.o[1],R.z-i*.06);m.rotation.set(0,-.05*t,a);inner.add(m)}
+ }
+ const bail=new Part(P,parent);
+ bail.mesh(new T.TorusGeometry(1.5,.5,16,40),MAT.gold,o=>{o.position.set(0,8,1.2);o.rotation.y=PI/2});
+ const bs=rr(new T.Shape(),-1.9,9.6,4.3,21.6,2.6);bs.holes.push(rr(new T.Path(),-.8,10.7,3.2,20.5,1.6));
+ bail.mesh(geo('bail',()=>ext(bs,6.2,.3,24).rotateY(PI/2).translate(-3.1,0,0)),MAT.gold);
+ for(const x of[-1.45,1.45])for(const y of[12.5,14.6,16.7,18.8])bail.stone(V(x,y,2.2),V(0,0,1),.9);
+}
+function buildPendantProduct(P){
+ const J=joint(P,P.root,V(0,19.8,-1.2),{k:13,c:.95,kick:.85,max:.55});
+ P.base=J.inner;buildPendant(P,J.inner);P.base=P.root;
+ const ch=new Part(P);
+ const pts=[[-26,92,-9],[-11,44,-4],[-4.5,24,-1.5],[-2,20.2,-1.2],[0,19.8,-1.2],[2,20.2,-1.2],[4.5,24,-1.5],[11,44,-4],[26,92,-9]].map(a=>V(...a));
+ chainAlong(ch,new T.CatmullRomCurve3(pts),1.05,.72,.26,1,i=>i%2?PI/2:0);
+}
+
+/* ---------- 2. multi-gem choker ---------- */
+function buildChoker(P){
+ const J=joint(P,P.root,V(0,0,-40),{k:46,c:3.2,kick:.2,max:.07});P.base=J.inner;
+ const a=56,b=48,th=1.9,h=8.4,t0=-2.72,t1=2.72;
+ const pt=t=>V(a*Math.sin(t),0,b*Math.cos(t)),nm=t=>V(Math.sin(t)/a,0,Math.cos(t)/b).normalize(),tg=t=>V(a*Math.cos(t),0,-b*Math.sin(t)).normalize();
+ const band=new Part(P);
+ const NS=2400,K=22,pos=[],idx=[];let s=0,pv=pt(t0);
+ for(let i=0;i<=NS;i++){const t=t0+(t1-t0)*i/NS,c=pt(t),n=nm(t);s+=c.distanceTo(pv);pv=c;const rib=.24*Math.pow(Math.abs(Math.sin(PI*s/1.05)),.55);
+  for(let k=0;k<K;k++){const f=k/K*PI*2,cc=Math.cos(f),ss=Math.sin(f),e1=Math.sign(cc)*Math.pow(Math.abs(cc),.3),e2=Math.sign(ss)*Math.pow(Math.abs(ss),.3);
+   const rd=e1*th/2+(cc>.25?rib*cc:0),q=c.clone().addScaledVector(n,rd);q.y+=e2*h/2;pos.push(q.x,q.y,q.z)}}
+ for(let i=0;i<NS;i++)for(let k=0;k<K;k++){const A=i*K+k,B=i*K+(k+1)%K,C=(i+1)*K+k,D=(i+1)*K+(k+1)%K;idx.push(A,C,B,B,C,D)}
+ const bg=new T.BufferGeometry();bg.setAttribute('position',new T.Float32BufferAttribute(pos,3));bg.setIndex(idx);bg.computeVertexNormals();band.mesh(bg,MAT.satin);
+ for(const t of[t0,t1]){const m=new T.Matrix4().makeBasis(tg(t),UP,nm(t)).setPosition(pt(t));band.mesh(geo('cap',()=>new T.SphereGeometry(1,28,18)),MAT.gold,o=>{o.applyMatrix4(m);o.scale.set(2.4,h/2+.5,th/2+.55)})}
+ const TH=[-.62,-.31,0,.31,.62],COL=[0x0f7a3e,0xf2b41a,0xb00a26,0xec6f98,0x1e33b0];
+ TH.forEach((t,i)=>{const n=nm(t),O=pt(t).addScaledVector(n,th/2+.1),part=new Part(P);
+  const qY=new T.Quaternion().setFromUnitVectors(UP,n),qZ=new T.Quaternion().setFromUnitVectors(V(0,0,1),n),e2=new T.Vector3().crossVectors(n,UP);
+  part.mesh(geo('bez',()=>new T.CylinderGeometry(3.9,4.15,1.8,56)),MAT.gold,o=>{o.position.copy(O).addScaledVector(n,.9);o.quaternion.copy(qY)});
+  part.mesh(geo('bezr',()=>new T.TorusGeometry(3.9,.32,10,64)),MAT.gold,o=>{o.position.copy(O).addScaledVector(n,1.8);o.quaternion.copy(qZ)});
+  for(let j=0;j<18;j++){const f=j/18*PI*2;part.stone(O.clone().addScaledVector(n,1.8).addScaledVector(UP,3.15*Math.cos(f)).addScaledVector(e2,3.15*Math.sin(f)),n,.48,false)}
+  part.mesh(gemGeo(),gemMat(COL[i]),o=>{o.position.copy(O).addScaledVector(n,2.05);o.quaternion.copy(qY);o.scale.setScalar(2.45)});
+  for(let j=0;j<4;j++){const f=PI/4+j*PI/2;part.mesh(bead(),MAT.gold,o=>{o.position.copy(O).addScaledVector(n,2.25).addScaledVector(UP,2.55*Math.cos(f)).addScaledVector(e2,2.55*Math.sin(f));o.scale.setScalar(.42)})}});
+ P.base=P.root;
+}
+
+/* ---------- 3. Cuban drop earring: each link is its own pendulum ---------- */
+function buildEarring(P){
+ const cap=new Part(P);
+ cap.mesh(geo('ecap',()=>ext(rr(new T.Shape(),-3.4,-2.6,3.4,2.6,1.2),1.3,.4,24)),MAT.gold);
+ for(const x of[-1.95,0,1.95])for(const y of[-1,1])cap.stone(V(x,y,1.7),V(0,0,1),.84);
+ cap.mesh(new T.CylinderGeometry(.42,.42,11,16).rotateX(PI/2),MAT.gold,o=>o.position.set(0,.4,-5.5));
+ cap.mesh(new T.CylinderGeometry(2.3,2.3,.7,40).rotateX(PI/2),MAT.gold,o=>o.position.set(0,.4,-8.6));
+ for(const s of[1,-1])cap.mesh(new T.TorusGeometry(.95,.38,12,28),MAT.gold,o=>o.position.set(s*1.1,.4,-8));
+ const A=3.6,B=2.5,tb=.95,lg=geo('elink',()=>linkGeo(A,B,tb,.62)),ang=[-.85,-.5,-.17,.17,.5,.85];
+ let parent=P.root,pj=null,piv=V(0,-3,0),off=-3.2;
+ for(let i=0;i<4;i++){const J=joint(P,parent,piv,{k:24-i*2,c:1.25,kick:.9,max:.6,couple:.55,parentJ:pj});
+  /* inner is offset by -pivot; place the link relative to the pivot instead */
+  J.inner.position.set(0,0,0);const L=new Part(P,J.inner);L.g.position.set(0,off,0);L.g.rotation.y=(i%2?-1:1)*.5;L.mesh(lg,MAT.gold);
+  for(const side of[0,PI])for(const t of ang){const tt=t+side;L.stone(V(B*Math.cos(tt),A*Math.sin(tt),tb*.6),V(0,0,1),.38,false)}
+  parent=J.inner;pj=J;piv=V(0,off-2.65,0);off=-2.6}
+}
+
+/* ---------- 4. Cuban chain + pendant ---------- */
+function buildNecklace(P){
+ const Jt=joint(P,P.root,V(0,62,-26),{k:9,c:1.6,kick:.28,max:.12});P.base=Jt.inner;
+ const chain=new Part(P),ctrl=[];
+ for(let i=0;i<=40;i++){const x=-62+124*i/40,u=x/62;ctrl.push(V(x,70*u*u-8,-26*u*u))}
+ const curve=new T.CatmullRomCurve3(ctrl),A=5.2,B=3.7,tb=1.4;
+ chainAlong(chain,curve,A,B,tb,.62,i=>(i%2?1:-1)*.42,(m)=>{const nz=V(0,0,1).transformDirection(m);for(const side of[0,PI])for(const a of[-.62,-.21,.21,.62]){const tt=a+side;chain.stone(V(B*Math.cos(tt),A*Math.sin(tt),tb*.6).applyMatrix4(m),nz,.5)}});
+ for(const u of[0,1]){const p=curve.getPointAt(u);chain.mesh(geo('ncap',()=>new T.CylinderGeometry(2.6,2.6,7,24)),MAT.gold,o=>{o.position.copy(p);o.quaternion.setFromUnitVectors(UP,curve.getTangentAt(u))})}
+ const Jp=joint(P,Jt.inner,V(0,-8,0),{k:13,c:.95,kick:.85,max:.5,parentJ:Jt});
+ const holder=new T.Group();holder.position.set(0,-19.8,1.2);Jp.inner.position.set(0,0,0);Jp.inner.add(holder);
+ buildPendant(P,holder);P.base=P.root;
+}
+
+/* ---------- products ---------- */
+const PRODUCTS=[
+ {id:'kanatli-goz',name:'Kanatlı Göz Kolye Ucu',type:'Kolye ucu',build:buildPendantProduct,C:V(0,-3,1),R:33,view:V(.3,.06,1),
+  desc:'Nazar gözü, iki kanat ve bir hançer tek parçada. Göz siyah mineyle çevrili, ortasında markiz kesim bir taş var; hançerin iki yüzü baştan uca pavé. İnce bir zincire asılı.',
+  specs:[['Tür','Kolye ucu'],['Metal','Sarı altın görünümlü'],['Taşlar','Pavé pırlanta, markiz merkez taş'],['Mine','Parlak siyah'],['Halka','Menteşeli, pavé']]},
+ {id:'gerdanlik',name:'Renkli Taşlı Gerdanlık',type:'Gerdanlık',build:buildChoker,C:V(0,0,3),R:60,view:V(0,.6,1),
+  desc:'Sık yivli, esnek altın gövde boynu sarıyor. Önde beş renkli taş dizili; her biri pırlanta bir halkanın içinde, dört tırnakla tutturulmuş.',
+  specs:[['Tür','Gerdanlık'],['Gövde','Esnek, yivli altın bant'],['Renkli taşlar','Yeşil, sarı, kırmızı, pembe, mavi'],['Çerçeve','Pırlanta halo, dört tırnak'],['Arka','Açık uçlu (tahmini)']]},
+ {id:'kupe',name:'Küba Zincir Küpe',type:'Küpe',build:buildEarring,C:V(0,-11.5,-2),R:21,view:V(.5,.08,1),
+  desc:'Pavé taşlı kare başlıktan dört halkalı Küba zinciri sarkıyor. Halkaların ön yüzü taşla işli, arkada çivi ve kelebek kilit var.',
+  specs:[['Tür','Sarkan küpe'],['Başlık','Pavé, altı taş'],['Sarkıt','4 Küba halkası, serbest'],['Kilit','Çivi + kelebek (tahmini)']]},
+ {id:'zincir-kolye',name:'Küba Zincir Kolye',type:'Kolye',build:buildNecklace,C:V(0,2,-6),R:70,view:V(.28,.08,1),
+  desc:'Kalın Küba zincir ve ona takılı kanatlı göz ucu. Videonun stüdyo çekimlerinde ikisi birlikte takılıyor.',
+  specs:[['Tür','Zincir kolye + uç'],['Zincir','Kalın Küba, pavé işli halkalar'],['Uç','Kanatlı Göz'],['Bağlantı','Menteşeli halka zincire kapanıyor']]}
+];
+
+/* ---------- environments: one scene feeds both the metal (PMREM) and the stones (cube map) ---------- */
+const pm=new T.PMREMGenerator(renderer),ENV={};
+const ENVCFG={
+ studio:{exp:1.05,top:[.42,.4,.38],mid:[.05,.048,.045],bot:[.012,.012,.012],cards:[[40,14,0,38,18,4.5],[7,46,-40,4,8,6],[7,46,40,2,-6,5],[36,12,0,8,42,1.8],[50,9,0,-30,30,.9],[18,5,-20,20,-38,3]],dots:[30,22]},
+ vitrin:{exp:1.25,top:[.05,.045,.04],mid:[.012,.011,.01],bot:[.004,.004,.004],cards:[[14,14,0,40,22,10],[5,30,-34,10,-20,3.5],[5,30,34,10,-20,3.5],[22,6,0,-4,44,.9]],dots:[40,34]},
+ gun:{exp:.85,top:[1,.97,.92],mid:[.55,.52,.48],bot:[.16,.14,.12],cards:[[34,26,-34,16,26,3.4],[20,12,30,20,20,1.6]],dots:[16,12]}
+};
+function makeEnv(k){if(ENV[k])return ENV[k];const c=ENVCFG[k],s=new T.Scene(),sg=new T.SphereGeometry(60,48,24),col=[],P=sg.attributes.position,top=new T.Color(...c.top),mid=new T.Color(...c.mid),bot=new T.Color(...c.bot);
+ for(let i=0;i<P.count;i++){const y=P.getY(i)/60,cl=y>0?mid.clone().lerp(top,Math.pow(y,.8)):mid.clone().lerp(bot,-y);col.push(cl.r,cl.g,cl.b)}
+ sg.setAttribute('color',new T.Float32BufferAttribute(col,3));s.add(new T.Mesh(sg,new T.MeshBasicMaterial({side:T.BackSide,vertexColors:true})));
+ const card=(w,h,x,y,z,i)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(1,.95,.88).multiplyScalar(i),side:T.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);s.add(m)};
+ c.cards.forEach(a=>card(...a));let sd=5;const r=()=>(sd=sd*16807%2147483647)/2147483647;
+ for(let i=0;i<c.dots[0];i++){const th=r()*PI*2,ph=Math.acos(r()*1.5-.5);card(1.4,1.4,48*Math.sin(ph)*Math.cos(th),48*Math.cos(ph),48*Math.sin(ph)*Math.sin(th)+12,c.dots[1])}
+ const rt=new T.WebGLCubeRenderTarget(512,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});
+ new T.CubeCamera(.1,200,rt).update(renderer,s);
+ return ENV[k]={pm:pm.fromScene(s,0,.1,200).texture,cube:rt.texture}}
+function setEnv(k){const e=makeEnv(k);scene.environment=e.pm;for(const m of STONES)m.uniforms.env.value=e.cube;renderer.toneMappingExposure=ENVCFG[k].exp;document.querySelectorAll('#seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.env===k))}
+
+/* ---------- state + UI ---------- */
+let cur=null,fly=null,curI=0,offX=0,offY=0;
+const nav=document.getElementById('nav'),pinfo=document.getElementById('pinfo'),$=id=>document.getElementById(id);
+nav.innerHTML=PRODUCTS.map((p,i)=>`<button data-i="${i}" aria-current="false"><b>${p.name}</b><span>${p.type}</span></button>`).join('');
+nav.addEventListener('click',e=>{const b=e.target.closest('button');if(b)select(+b.dataset.i)});
+function build(p){if(p.P)return p.P;const root=new T.Group(),P={root,base:root,parts:[],joints:[]};scene.add(root);seed=11;p.build(P);P.parts.forEach(x=>x.finish());return p.P=P}
+function fitDist(R){const v=cam.fov*PI/180,h=2*Math.atan(Math.tan(v/2)*cam.aspect);return R/Math.sin(Math.min(v,h)/2)*1.22}
+function flyTo(p1,q1,d=900){if(reduce||!d){cam.position.copy(p1);ctl.target.copy(q1);fly=null;return}fly={p0:cam.position.clone(),q0:ctl.target.clone(),p1,q1,t0:performance.now(),d}}
+function resetView(instant){const p=PRODUCTS[curI],dist=fitDist(p.R);ctl.minDistance=p.R*.22;ctl.maxDistance=p.R*5;flyTo(p.C.clone().addScaledVector(p.view.clone().normalize(),dist),p.C.clone(),instant?0:900)}
+function select(i,instant){curI=(i+PRODUCTS.length)%PRODUCTS.length;const p=PRODUCTS[curI];
+ for(const q of PRODUCTS)if(q.P)q.P.root.visible=false;cur=build(p);cur.root.visible=true;
+ for(const J of cur.joints){J.th.set(0,0,0);J.w.set(0,0,0)}
+ nav.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-current',j===curI));
+ const cb=nav.children[curI];if(cb&&getComputedStyle(nav).flexDirection==='row')nav.scrollTo({left:cb.offsetLeft-16,behavior:reduce?'auto':'smooth'});
+ pinfo.innerHTML=`<h2>${p.name}</h2><p class="desc">${p.desc}</p><dl class="specs">${p.specs.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
+ resetView(instant);
+ try{history.replaceState(null,'','#'+p.id)}catch(e){}
+}
+function setRot(on){ctl.autoRotate=on;$('bRot').setAttribute('aria-pressed',on)}
+setRot(!reduce);
+$('bRot').onclick=()=>setRot(!ctl.autoRotate);
+const zoom=f=>{const d=cam.position.clone().sub(ctl.target),L=Math.min(ctl.maxDistance,Math.max(ctl.minDistance,d.length()*f));flyTo(ctl.target.clone().add(d.setLength(L)),ctl.target.clone(),380)};
+$('bIn').onclick=()=>zoom(.72);$('bOut').onclick=()=>zoom(1.38);
+$('bReset').onclick=()=>resetView(false);
+$('bFs').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():host.requestFullscreen().catch(()=>{})}catch(e){}};
+$('sw').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const c=METALS[b.dataset.metal];MAT.gold.color.setHex(c);MAT.satin.color.setHex(c);document.querySelectorAll('#sw button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+$('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setEnv(b.dataset.env)});
+ctl.addEventListener('start',()=>{fly=null});
+document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;
+ if(e.key==='ArrowRight')select(curI+1);else if(e.key==='ArrowLeft')select(curI-1);else if(e.key.toLowerCase()==='r')resetView(false)});
+addEventListener('hashchange',()=>{const i=PRODUCTS.findIndex(p=>'#'+p.id===location.hash);if(i>=0&&i!==curI)select(i)});
+
+/* ---------- tap to swing ---------- */
+const ray=new T.Raycaster(),ndc=new T.Vector2();let down=null;
+renderer.domElement.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,t:performance.now()}});
+renderer.domElement.addEventListener('pointerup',e=>{if(!down)return;const mv=Math.hypot(e.clientX-down.x,e.clientY-down.y),dt=performance.now()-down.t;down=null;if(mv<7&&dt<450)tap(e)});
+function tap(e){if(!cur||!cur.joints.length)return;const r=renderer.domElement.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,cam);
+ const hits=ray.intersectObject(cur.root,true);if(!hits.length)return;const hp=hits[0].point;let o=hits[0].object,J=null;
+ while(o&&o!==cur.root){if(o.userData.joint){J=o.userData.joint;break}o=o.parent}
+ if(!J)J=cur.joints[0];push(J,hp,ray.ray.direction);if(tapEl)tapEl.style.opacity=0}
+const camRight=V(0,0,0),pq=new T.Quaternion();
+function push(J,hp,dir){const pivot=J.g.getWorldPosition(V(0,0,0)),r=hp.clone().sub(pivot);if(r.lengthSq()<1e-6)r.set(0,-1,0);
+ camRight.setFromMatrixColumn(cam.matrixWorld,0);
+ const tau=new T.Vector3().crossVectors(r,dir).addScaledVector(new T.Vector3().crossVectors(r,camRight),(Math.random()-.5)*.9);
+ J.g.parent.getWorldQuaternion(pq).invert();tau.applyQuaternion(pq);tau.y*=.35;if(tau.lengthSq()<1e-8)return;tau.setLength(J.kick*(reduce?.5:1));
+ J.w.add(tau);for(let a=J.parentJ;a;a=a.parentJ)a.w.addScaledVector(tau,.3);
+ const down_=(K,f)=>{for(const c of K.kids){c.w.addScaledVector(tau,f);down_(c,f*.6)}};down_(J,-.35)}
+const qa=new T.Quaternion(),ax=V(0,0,0);
+function stepJoints(dt){if(!cur)return;const n=4,h=dt/n;for(let s=0;s<n;s++)for(const J of cur.joints){
+  J.acc.copy(J.th).multiplyScalar(-J.k).addScaledVector(J.w,-J.c);if(J.parentJ)J.acc.addScaledVector(J.parentJ.acc,-J.couple/J.k*6);
+  J.w.addScaledVector(J.acc,h);J.th.addScaledVector(J.w,h);if(J.th.length()>J.max)J.th.setLength(J.max)}
+ for(const J of cur.joints){const a=J.th.length();if(a<1e-6)J.g.quaternion.identity();else J.g.quaternion.setFromAxisAngle(ax.copy(J.th).divideScalar(a),a)}}
+
+/* ---------- layout ---------- */
+function resize(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);cam.aspect=w/h;
+ const wide=innerWidth>860;offX=wide&&w>760?110:0;offY=wide?0:Math.round(h*.06);cam.setViewOffset(w,h,-offX,offY,w,h);cam.updateProjectionMatrix()}
+const ro=new ResizeObserver(resize);ro.observe(host);resize();
+
+/* ---------- loop ---------- */
+setEnv('studio');
+select(Math.max(0,PRODUCTS.findIndex(p=>'#'+p.id===location.hash)),true);
+loadEl.hidden=true;
+setTimeout(()=>{if(tapEl)tapEl.style.opacity=0},6000);
+const clock=new T.Clock();
+function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05),now=performance.now();
+ if(fly){const k=Math.min(1,(now-fly.t0)/fly.d),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;cam.position.lerpVectors(fly.p0,fly.p1,e);ctl.target.lerpVectors(fly.q0,fly.q1,e);if(k>=1)fly=null}
+ stepJoints(dt);ctl.update();renderer.render(scene,cam)}
+loop();
+}
+const ok=!!(window.THREE&&THREE.OrbitControls);
+if(!ok)document.getElementById('load').textContent='3D kütüphanesi yüklenemedi. Sayfayı yenilemeyi deneyin.';
+else{try{start()}catch(err){document.getElementById('load').textContent='Bu tarayıcı 3D görüntülemeyi başlatamadı (WebGL gerekli).';console.error(err)}}
+}
+</script>
+
+</body></html>
